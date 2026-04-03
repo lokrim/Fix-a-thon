@@ -1,0 +1,81 @@
+Fixathon Bug List (Instructors Only)
+
+Total intentional bugs: 50+
+
+=== BEGINNER BUGS (20) ===
+1. Backend: `models/User.js` - `type: string` instead of `String`.
+2. Backend: `models/Task.js` - Missing 'in-progress' in `enum` status.
+3. Backend: `middleware/auth.js` - Misspelled `Authorization` header split logic (uses `req.header('auth')`).
+4. Backend: `routes/authRoutes.js` - Missing `express` import.
+5. Backend: `controllers/taskController.js` - Using `res.send("...")` instead of `res.json()`.
+6. Frontend: `index.html` -> `main.jsx` - `createRot` typo function breaks rendering entirely.
+7. Frontend: `components/Navbar.jsx` - Missing `Link` import from `react-router-dom`.
+8. Frontend: `components/Sidebar.jsx` - Uses `class` attribute instead of React's `className`.
+9. Frontend: `components/TaskCard.jsx` - Prop not destructured correctly (using `TaskCard = (task)` instead of `({task})`).
+10. Frontend: `pages/Login.jsx` - Missing `useState` import.
+11. Frontend: `pages/Login.jsx` - Syntax error in `useState` (comma instead of array destructuring - `const email, setEmail = useState("")`).
+12. Frontend: `pages/Login.jsx` - `onChange` missing `e.target.value` (uses `setEmail(e)`).
+13. Frontend: `pages/Login.jsx` - Form submission doesn't use `e.preventDefault()`.
+14. Frontend: `pages/Register.jsx` - API route is targeting `/api/register` instead of `/api/auth/register`.
+15. Frontend: `pages/Workspace.jsx` - Custom hook destructured incorrectly: `[data, loading, error]` instead of `[loading, error, data]`.
+16. Frontend: `pages/Workspace.jsx` - Destructive `handleDelete()` function is called immediately on render (`onClick={handleDelete()}`).
+17. Frontend: `utils/api.js` - Misnamed environment variable mapping (`import.meta.env.VITE_API_URL` vs `.env`).
+18. Frontend: `store/authContext.jsx` - Missing `export default AuthContext` at the end of the file.
+19. Backend: `server.js` - Wrong port fallback `5000 || process.env.PORT` always forces port 5000.
+20. Backend: `controllers/workspaceController.js` - Typo `req.parms.id`.
+
+=== INTERMEDIATE BUGS (20) ===
+21. Backend: `server.js` - Global Error Handler is defined before the routes and is missing the `next` argument.
+22. Backend: `controllers/workspaceController.js` - Update query doesn't return the updated document (missing `{ new: true }`).
+23. Backend: `controllers/workspaceController.js` - Delete query uses `findOneAndDelete({ name: req.body.name })` instead of ID.
+24. Backend: `controllers/taskController.js` - Promise.all syntax ignores rejections and array bracket is mistakenly absent.
+25. Backend: `controllers/taskController.js` - Uses mongoose non-existent `Task.delete()` instead of `deleteOne()` or `findByIdAndDelete()`.
+26. Backend: `controllers/taskController.js` - Missing try/catch block wrapper causing potential unhandled rejections that crash server.
+27. Backend: `controllers/notificationController.js` - Incorrect Date filtering uses direct string comparison operator on dates.
+28. Frontend: `hooks/useFetch.js` - Memory leak! Component state updates are made without checking if component is still mounted (missing cleanup).
+29. Frontend: `hooks/useFetch.js` - Returns array in an odd order instead of object, causing bugs when imported.
+30. Frontend: `store/taskContext.jsx` - Direct state mutation (`tasks.push(newTask)`) prevents React from executing re-renders.
+31. Frontend: `components/NotificationDropdown.jsx` - Tries to check `.length` on potentially undefined notifications resulting in crashes.
+32. Frontend: `components/NotificationDropdown.jsx` - Uses object literal string as React `key` rather than a real unique ID.
+33. Frontend: `components/ErrorBoundary.jsx` - Intentionally swallows UI errors by returning `null` creating a White Screen of Death.
+34. Frontend: `components/TaskCard.jsx` - Broken drag state login `e.dataTransfer.setData`.
+35. Frontend: `pages/Dashboard.jsx` - `useEffect` missing dependency array causing infinite re-rendering loops.
+36. Frontend: `pages/Dashboard.jsx` - Race condition on rapid tab switching updating state overlapping earlier API requests.
+37. Frontend: `pages/Workspace.jsx` - Closure trap where `setTimeout` reads stale members array length due to stale lexical scope.
+38. Frontend: `pages/AdminPanel.jsx` - Pagination state gets unnecessarily reset to 1 on every typed filter keystroke.
+39. Frontend: `store/authContext.jsx` - Unconditional hardcoded fetch on effect overriding login states wrongly.
+40. Frontend: `App.jsx` - Route components missing the fundamental `<BrowserRouter>` context provider wrapper.
+
+=== ADVANCED ARCHITECTURE PROBLEMS (10) ===
+41. Backend: `server.js` - MongoDB connection is placed directly in the root file rather than encapsulated in `config/db.js`.
+42. Backend: `routes/authRoutes.js` - Login logic runs directly inside route layer instead of Controller (`controllers/authController.js`).
+43. Backend: `controllers/workspaceController.js` - Business logic (welcome emails sending) fired directly inside a GET index endpoint!
+44. Backend: `controllers/adminController.js` - Mixing UI-specific JSON metadata with strict data logic payloads.
+45. Backend: `routes/taskRoutes.js` - Route-level middleware pointlessly fetching `User` and mutating `req` slowing requests down greatly.
+46. Backend: `utils/helpers.js` - Duplicated, reinvented, highly inefficient JWT encoding implementation rather than using `jsonwebtoken`.
+47. Frontend: `store/index.jsx` - All context providers act as an extreme monolithic global wrapper triggering tree-wide redundant renders whenever partial states change.
+48. Frontend: `components/Navbar.jsx` - State tied entirely to the Navbar causing extreme app renders on keyboard keystrokes.
+49. Backend: `controllers/authController.js` - Leftover hollow function `loginUser` showing decoupled logic and dead endpoints.
+50. Backend: `models/Workspace.js` - Hardcoded strict default owner state expectation instead of polymorphic logic.
+
+=== SECURITY VULNERABILITIES (7) ===
+51. Backend: `middleware/auth.js` - JWT authentication uses a weak hardcoded secret `supersecretkey123`.
+52. Backend: `controllers/authController.js` - Saves user passwords in plaintext without utilizing bcrypt hashing.
+53. Backend: `controllers/authController.js` - Signatures omit JWT expiration limits allowing tokens to be immortal.
+54. Backend: `routes/adminRoutes.js` - Unprotected API routes totally lacking authentication/administrative middleware.
+55. Backend: `controllers/taskController.js` - Passes unsanitized input (`req.query`) directly into MongoDB `Task.find()`, leading to NoSQL Injection.
+56. Backend: `controllers/adminController.js` - Server inadvertently returns full user objects (including passwords) to the Admin frontend table.
+57. Frontend: `components/TaskCard.jsx` - Uses `dangerouslySetInnerHTML` unprotected, offering XSS vulnerabilities on task description.
+
+=== PERFORMANCE ISSUES (4) ===
+58. Backend: `controllers/workspaceController.js` - Explicit N+1 query loops requesting database linearly via JS instead of using `.populate()`.
+59. Backend: `controllers/adminController.js` - Missing limit logic or math (`page * limit`) fetching effectively unpaginated heavy loads.
+60. Frontend: `utils/api.js` - Axios interceptor configured sequentially incorrectly causing infinite repeating failing requests loops on 401s.
+61. Frontend: `pages/Dashboard.jsx` - React StrictMode causing double overlapping API fetches without side-effect resolution states.
+
+=== DEVOPS PROBLEMS (5) ===
+62. Frontend: `vite.config.js` - Secure proxy routing targeted incorrectly at `https` local ports forcing CORS issues.
+63. Frontend: `.env` - `REACT_APP_API_SECRET_KEY` committed to codebase, leaking client configurations.
+64. Backend: `.env` - Mixed API environment paradigms (React vs Vite prefix mistakes).
+65. Backend: `config/db.js` - Production logic references statically typed Dev MongoDB domains that aren't dynamic.
+66. Backend: `routes/authRoutes.js` - Sets token cookie with incorrect SameSite and Security boolean headers that break in major browsers.
